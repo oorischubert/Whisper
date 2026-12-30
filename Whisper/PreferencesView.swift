@@ -361,9 +361,7 @@ struct PreferencesView: View {
 
     private func requestMicrophoneAccess() {
         if microphoneStatus == .denied || microphoneStatus == .restricted {
-            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone") {
-                NSWorkspace.shared.open(url)
-            }
+            MicrophoneAccess.openSystemSettings()
             return
         }
         AVCaptureDevice.requestAccess(for: .audio) { _ in

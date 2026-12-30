@@ -1,4 +1,5 @@
 import AppKit
+import AVFoundation
 import SwiftUI
 import Combine
 import Carbon.HIToolbox
@@ -282,6 +283,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     private static let recordingTail: Duration = .milliseconds(250)
 
     private func startRecording() {
+        // Without access macOS records silence rather than failing, so check up front.
+        switch AVCaptureDevice.authorizationStatus(for: .audio) {
+        case .notDetermined:
+            // Answering the prompt takes a while, so granting access doesn't start a
+            // recording by surprise; the next press does.
+            AVCaptureDevice.requestAccess(for: .audio) { _ in }
+            return
+        case .denied, .restricted:
+            offerMicrophoneSettings()
+            return
+        case .authorized:
+            break
+        @unknown default:
+            break
+        }
+
         do {
             try recorder.start()
             let startedAt = Date()
@@ -416,6 +433,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         NSApp.activate(ignoringOtherApps: true)
         if alert.runModal() == .alertFirstButtonReturn {
             showPreferences(initialTab: .transcription, switchingTab: true)
+        }
+    }
+
+    private func offerMicrophoneSettings() {
+        let alert = NSAlert()
+        alert.messageText = "Microphone access is blocked"
+        alert.informativeText = "Turn on Whisper under Privacy & Security › Microphone, then try again."
+        alert.alertStyle = .warning
+        alert.addButton(withTitle: "Open System Settings")
+        alert.addButton(withTitle: "Not Now")
+        NSApp.activate(ignoringOtherApps: true)
+        if alert.runModal() == .alertFirstButtonReturn {
+            MicrophoneAccess.openSystemSettings()
         }
     }
 

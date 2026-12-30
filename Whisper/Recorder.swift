@@ -1,4 +1,12 @@
+import AppKit
 import AVFoundation
+
+enum MicrophoneAccess {
+    static func openSystemSettings() {
+        guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone") else { return }
+        NSWorkspace.shared.open(url)
+    }
+}
 
 final class Recorder: NSObject, AVAudioRecorderDelegate {
     private var recorder: AVAudioRecorder?
